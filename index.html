@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="appTitle">SVG → 3D | KeyChain Studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body class="theme-dark">
+  <div id="app">
+
+    <!-- ═══════════════════════════════ TOP BAR ═══════════════════════════════ -->
+    <header id="topbar">
+      <div class="topbar-brand">
+        <svg class="brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="8" width="20" height="16" rx="3" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+          <rect x="5" y="11" width="14" height="10" rx="2" fill="#38bdf8" opacity="0.2"/>
+          <path d="M22 14h6l2 4-2 4h-6" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10" cy="5" r="2" stroke="#38bdf8" stroke-width="1.5"/>
+          <line x1="10" y1="7" x2="10" y2="8" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-name">KeyChain Studio</span>
+          <span class="brand-subtitle" data-i18n="appSubtitle">SVG → 3D Print</span>
+        </div>
+      </div>
+
+      <div class="topbar-status">
+        <div id="statusIndicator" class="status-dot idle"></div>
+        <span id="statusText" class="status-label" data-i18n="statusReady">Gotowy</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="themeToggle" class="icon-btn" title="Toggle theme" data-i18n-title="toggleTheme">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/></svg>
+        </button>
+        <div class="lang-switcher" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="pl">PL</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ═══════════════════════════════ MAIN LAYOUT ═══════════════════════════════ -->
+    <div id="main-layout">
+
+      <!-- ─────────────────────── LEFT SIDEBAR ─────────────────────── -->
+      <aside id="sidebar">
+        <div id="sidebar-inner">
+
+          <!-- UPLOAD SECTION -->
+          <section class="sidebar-section upload-section">
+            <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Upload SVG">
+              <input type="file" id="fileInput" accept=".svg" hidden />
+              <div class="drop-icon">
+                <svg viewBox="0 0 48 48" fill="none"><path d="M24 8L14 20h7v16h6V20h7L24 8z" fill="#38bdf8"/><path d="M8 34v4a2 2 0 002 2h28a2 2 0 002-2v-4" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/></svg>
+              </div>
+              <p class="drop-title" data-i18n="dropTitle">Wgraj plik SVG</p>
+              <p class="drop-subtitle" data-i18n="dropSubtitle">Przeciągnij i upuść lub kliknij</p>
+              <div id="fileInfo" class="file-info hidden">
+                <span class="file-icon">📄</span>
+                <span id="fileName" class="file-name"></span>
+                <button id="clearFile" class="clear-btn" data-i18n-title="clearFile" title="Usuń plik">✕</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- DIMENSIONS & EXTRUSION -->
+          <section class="sidebar-section">
+            <button class="section-header collapsed" data-target="sec-dims">
+              <span class="section-icon">📐</span>
+              <span data-i18n="secDimensions">Wymiary i Ekstruzja</span>
+              <span class="chevron">›</span>
+            </button>
+            <div id="sec-dims" class="section-body">
+              <div class="param-row">
+                <label data-i18n="paramWidth">Szerokość (mm)</label>
+                <div class="input-with-unit">
+                  <input type="number" id="paramWidth" min="5" max="200" value="50" step="1" />
+                  <span class="unit">mm</span>
+                </div>
+              </div>
+              <div class="param-row">
+                <label data-i18n="paramHeight">Wysokość (mm)</label>
+                <div class="input-with-unit">
+                  <input type="number" id="paramHeight" min="5" max="200" value="50" step="1" />
+                  <span class="unit">mm</span>
+                </div>
+              </div>
+              <div class="param-row">
+                <label>
+                  <input type="checkbox" id="proportional" checked />
+                  <span data-i18n="proportional">Proporcjonalne skalowanie</span>
+                </label>
+              </div>
+              <div class="param-row">
+                <label data-i18n="paramThickness">Grubość (mm)</label>
+                <div class="input-with-unit">
+                  <input type="number" id="paramThickness" min="1" max="20" value="3" step="0.5" />
+                  <span class="unit">mm</span>
+                </div>
+              </div>
+              <div class="param-row">
+                <label data-i18n="paramMargin">Margines (mm)</label>
+                <div class="input-with-unit">
+                  <input type="number" id="paramMargin" min="0" max="20" value="2" step="0.5" />
+                  <span class="unit">mm</span>
+                </div>
+              </div>
+              <div class="param-row">
+                <label data-i18n="paramResolution">Jakość siatki</label>
+                <select id="paramResolution">
+                  <option value="low" data-i18n="qualityLow">Niska (szybka)</option>
+                  <option value="medium" selected data-i18n="qualityMedium">Średnia</option>
+                  <option value="high" data-i18n="qualityHigh">Wysoka</option>
+                </select>
+              </div>
+              <div class="subsection-header" data-i18n="bevelSettings">Faza (Bevel)</div>
+              <div class="param-row">
+                <label>
+                  <input type="checkbox" id="bevelEnabled" />
+                  <span data-i18n="bevelEnabled">Włącz fazę</span>
+                </label>
+              </div>
+              <div id="bevelParams" class="hidden">
+                <div class="param-row">
+                  <label data-i18n="bevelThickness">Grubość fazy</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="bevelThickness" min="0.1" max="3" value="0.3" step="0.1" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="param-row">
+                  <label data-i18n="bevelSize">Rozmiar fazy</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="bevelSize" min="0.1" max="3" value="0.2" step="0.1" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="param-row">
+                  <label data-i18n="bevelSegments">Segmenty fazy</label>
+                  <input type="number" id="bevelSegments" min="1" max="8" value="3" step="1" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SHAPE PRESET -->
+          <section class="sidebar-section">
+            <button class="section-header collapsed" data-target="sec-shape">
+              <span class="section-icon">🔵</span>
+              <span data-i18n="secShapePreset">Kształt Bazowy</span>
+              <span class="chevron">›</span>
+            </button>
+            <div id="sec-shape" class="section-body">
+              <div class="shape-grid">
+                <button class="shape-btn active" data-shape="svg" title="Follow SVG">
+                  <svg viewBox="0 0 32 32"><path d="M8 4 C4 4 2 7 2 10 L2 22 C2 25 4 28 8 28 L24 28 C28 28 30 25 30 22 L30 16 L22 8 Z" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+                  <span data-i18n="shapeFollowSVG">SVG</span>
+                </button>
+                <button class="shape-btn" data-shape="circle">
+                  <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+                  <span data-i18n="shapeCircle">Koło</span>
+                </button>
+                <button class="shape-btn" data-shape="roundedrect">
+                  <svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="20" rx="5" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+                  <span data-i18n="shapeRoundedRect">Zaokrąglony</span>
+                </button>
+                <button class="shape-btn" data-shape="rectangle">
+                  <svg viewBox="0 0 32 32"><rect x="4" y="7" width="24" height="18" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+                  <span data-i18n="shapeRectangle">Prostokąt</span>
+                </button>
+                <button class="shape-btn" data-shape="hexagon">
+                  <svg viewBox="0 0 32 32"><polygon points="16,4 27,10 27,22 16,28 5,22 5,10" stroke="currentColor" fill="none" stroke-width="2"/></svg>
+                  <span data-i18n="shapeHexagon">Sześciokąt</span>
+                </button>
+              </div>
+              <div id="shapeOptions" class="hidden">
+                <div class="param-row">
+                  <label data-i18n="cornerRadius">Promień narożników</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="cornerRadius" min="0" max="20" value="3" step="0.5" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- KEYCHAIN HOLE -->
+          <section class="sidebar-section">
+            <button class="section-header collapsed" data-target="sec-hole">
+              <span class="section-icon">🔘</span>
+              <span data-i18n="secKeychainHole">Otwór Breloczka</span>
+              <span class="chevron">›</span>
+            </button>
+            <div id="sec-hole" class="section-body">
+              <div class="param-row">
+                <label>
+                  <input type="checkbox" id="holeEnabled" />
+                  <span data-i18n="holeEnabled">Dodaj otwór</span>
+                </label>
+              </div>
+              <div id="holeParams" class="hidden">
+                <div class="param-row">
+                  <label data-i18n="holeDiameter">Średnica otworu</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="holeDiameter" min="1" max="10" value="4" step="0.5" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="param-row">
+                  <label data-i18n="holeDistance">Odległość od krawędzi</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="holeDistance" min="1" max="15" value="3" step="0.5" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="param-row">
+                  <label data-i18n="holePosition">Pozycja otworu</label>
+                  <div class="btn-group">
+                    <button class="seg-btn active" data-pos="left" data-i18n="posLeft">Lewo</button>
+                    <button class="seg-btn" data-pos="center" data-i18n="posCenter">Środek</button>
+                    <button class="seg-btn" data-pos="right" data-i18n="posRight">Prawo</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- OUTLINE OFFSET -->
+          <section class="sidebar-section">
+            <button class="section-header collapsed" data-target="sec-outline">
+              <span class="section-icon">📏</span>
+              <span data-i18n="secOutline">Kontur Zewnętrzny</span>
+              <span class="chevron">›</span>
+            </button>
+            <div id="sec-outline" class="section-body">
+              <div class="param-row">
+                <label>
+                  <input type="checkbox" id="outlineEnabled" />
+                  <span data-i18n="outlineEnabled">Generuj kontur wg SVG</span>
+                </label>
+              </div>
+              <div id="outlineParams" class="hidden">
+                <div class="param-row">
+                  <label data-i18n="outlineOffset">Offset konturu</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="outlineOffset" min="0.5" max="10" value="2" step="0.5" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="param-row">
+                  <label data-i18n="outlineThickness">Grubość konturu</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="outlineThickness" min="1" max="20" value="3" step="0.5" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- NFC CAVITY -->
+          <section class="sidebar-section">
+            <button class="section-header collapsed" data-target="sec-nfc">
+              <span class="section-icon">📡</span>
+              <span data-i18n="secNFC">Kieszeń NFC</span>
+              <span class="chevron">›</span>
+            </button>
+            <div id="sec-nfc" class="section-body">
+              <div id="nfcWarning" class="info-box warning hidden">
+                <span data-i18n="nfcWarning">Model musi mieć min. 27×27 mm</span>
+              </div>
+              <div class="param-row">
+                <label>
+                  <input type="checkbox" id="nfcEnabled" />
+                  <span data-i18n="nfcEnabled">Dodaj kieszeń NFC</span>
+                </label>
+              </div>
+              <div id="nfcParams" class="hidden">
+                <div class="info-box">
+                  <span data-i18n="nfcInfo">Kieszeń 25×25mm, głębokość 1mm, od spodu</span>
+                </div>
+                <div class="param-row">
+                  <label data-i18n="nfcDepth">Głębokość kieszeni</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="nfcDepth" min="0.5" max="3" value="1" step="0.1" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TEXT EMBOSSING -->
+          <section class="sidebar-section">
+            <button class="section-header collapsed" data-target="sec-text">
+              <span class="section-icon">🔤</span>
+              <span data-i18n="secText">Wytłoczenie Tekstu</span>
+              <span class="chevron">›</span>
+            </button>
+            <div id="sec-text" class="section-body">
+              <div class="info-box">
+                <span data-i18n="textBeta">⚡ Funkcja eksperymentalna</span>
+              </div>
+              <div class="param-row">
+                <label>
+                  <input type="checkbox" id="textEnabled" />
+                  <span data-i18n="textEnabled">Dodaj tekst</span>
+                </label>
+              </div>
+              <div id="textParams" class="hidden">
+                <div class="param-row">
+                  <label data-i18n="textContent">Treść tekstu</label>
+                  <input type="text" id="textContent" placeholder="ABC..." maxlength="20" />
+                </div>
+                <div class="param-row">
+                  <label data-i18n="textSize">Rozmiar tekstu</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="textSize" min="2" max="20" value="6" step="0.5" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="param-row">
+                  <label data-i18n="textDepth">Głębokość wytłoczenia</label>
+                  <div class="input-with-unit">
+                    <input type="number" id="textDepth" min="0.2" max="2" value="0.5" step="0.1" />
+                    <span class="unit">mm</span>
+                  </div>
+                </div>
+                <div class="param-row">
+                  <label data-i18n="textSide">Strona</label>
+                  <div class="btn-group">
+                    <button class="seg-btn active" data-side="front" data-i18n="sideFront">Przód</button>
+                    <button class="seg-btn" data-side="back" data-i18n="sideBack">Tył</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PRESETS -->
+          <section class="sidebar-section">
+            <button class="section-header collapsed" data-target="sec-presets">
+              <span class="section-icon">💾</span>
+              <span data-i18n="secPresets">Ustawienia Wstępne</span>
+              <span class="chevron">›</span>
+            </button>
+            <div id="sec-presets" class="section-body">
+              <div class="param-row">
+                <input type="text" id="presetName" placeholder="Nazwa ustawień..." data-i18n-placeholder="presetNamePlaceholder" />
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-secondary" id="savePreset">
+                  <svg viewBox="0 0 16 16"><path d="M2 2h9l3 3v9H2V2zm5 9a2 2 0 100-4 2 2 0 000 4zm3-9H6v3h4V2z" fill="currentColor"/></svg>
+                  <span data-i18n="savePreset">Zapisz</span>
+                </button>
+                <button class="btn btn-secondary" id="loadPreset">
+                  <svg viewBox="0 0 16 16"><path d="M1 3.5A1.5 1.5 0 012.5 2h2.764c.958 0 1.76.56 2.311 1.184C8.19 3.108 8.5 3 9 3h3.5A1.5 1.5 0 0114 4.5v8a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z" fill="currentColor"/></svg>
+                  <span data-i18n="loadPreset">Wczytaj</span>
+                </button>
+              </div>
+              <div id="presetsList" class="presets-list"></div>
+            </div>
+          </section>
+
+          <!-- EXPORT SECTION (always visible) -->
+          <section class="sidebar-section export-section">
+            <button class="btn btn-primary btn-lg" id="generateBtn">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.396 0 2.695.406 3.787 1.077A7.968 7.968 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.396 0-2.695.406-3.787 1.077L10 5.25l-.213-.446z"/></svg>
+              <span data-i18n="generateBtn">Generuj Model 3D</span>
+            </button>
+            <button class="btn btn-accent btn-lg" id="exportBtn" disabled>
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+              <span data-i18n="exportSTL">Eksportuj STL</span>
+            </button>
+          </section>
+
+        </div><!-- /sidebar-inner -->
+      </aside>
+
+      <!-- ─────────────────────── VIEWPORT ─────────────────────── -->
+      <main id="viewport-container">
+        <canvas id="viewport"></canvas>
+
+        <!-- Drop overlay (shown when no file loaded) -->
+        <div id="viewportDropOverlay" class="viewport-overlay-drop">
+          <div class="vdo-inner">
+            <div class="vdo-icon">
+              <svg viewBox="0 0 80 80" fill="none">
+                <rect x="10" y="20" width="60" height="45" rx="6" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4" opacity="0.6"/>
+                <path d="M40 35 L40 55 M32 43 L40 35 L48 43" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="40" y="74" text-anchor="middle" fill="#38bdf8" font-size="8" opacity="0.7" font-family="Syne, sans-serif">SVG</text>
+              </svg>
+            </div>
+            <p class="vdo-title" data-i18n="viewportDropTitle">Przeciągnij plik SVG tutaj</p>
+            <p class="vdo-sub" data-i18n="viewportDropSub">lub użyj panelu po lewej stronie</p>
+          </div>
+        </div>
+
+        <!-- Viewport toolbar -->
+        <div id="viewportToolbar" class="viewport-toolbar hidden">
+          <button class="vp-btn" id="resetViewBtn" data-i18n-title="resetView" title="Resetuj widok">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+          </button>
+          <button class="vp-btn active" id="toggleGridBtn" data-i18n-title="toggleGrid" title="Siatka">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+          </button>
+          <button class="vp-btn active" id="toggleAxesBtn" data-i18n-title="toggleAxes" title="Osie">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clip-rule="evenodd"/></svg>
+          </button>
+          <div class="vp-separator"></div>
+          <button class="vp-btn" id="wireframeBtn" data-i18n-title="toggleWireframe" title="Wireframe">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="14" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.5"/><line x1="10" y1="3" x2="10" y2="17" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+        </div>
+
+        <!-- Model info overlay -->
+        <div id="modelInfoOverlay" class="model-info hidden">
+          <span id="modelInfoText"></span>
+        </div>
+
+      </main>
+    </div><!-- /main-layout -->
+
+    <!-- ═══════════════════════════════ FOOTER ═══════════════════════════════ -->
+    <footer id="footer">
+      <span data-i18n="footerBy">Stworzone przez</span>
+      <strong>0880 PRINT LAB</strong>
+      <span class="footer-sep">|</span>
+      <span id="footerPolyCount"></span>
+    </footer>
+
+    <!-- ═══════════════════════════════ TOAST CONTAINER ═══════════════════════════════ -->
+    <div id="toastContainer" aria-live="polite"></div>
+
+  </div><!-- /app -->
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
